@@ -1,0 +1,18 @@
+# ICICLE component metadata — consumed by the ICICLE component catalog.
+
+- id: "PerformanceModelingofLLMServing:0.1.0"
+  owner: "Biyao Zhang"
+  primaryThrust: "core/CI4AI"
+  name: "Performance Modeling of LLM Serving"
+  status: "AlphaRelease"
+  description: "A CPU-only simulator for performance and energy modeling of LLM inference serving. It mocks vLLM's CUDA execution with learned XGBoost regressors that predict per-step latency and energy, and replays production request traces against a real OpenAI-compatible server endpoint via AIPerf — no GPU, model weights, or network access needed. Distributed as source and as a ready-to-run Docker image."
+  componentVersion: "0.1.0"
+  targetIcicleRelease: "2026-12"
+
+  licenseUrl: "https://github.com/ICICLE-ai/Performance_Modeling_of_LLM_Serving?tab=MIT-ov-file"
+  publicAccess: false
+  sourceCodeUrl: "https://github.com/ICICLE-ai/Performance_Modeling_of_LLM_Serving"
+  codeReviewConducted: true
+  testsWritten: true
+  developerDocumentationAvailable: true
+  trainingTutorialsAvailable: true

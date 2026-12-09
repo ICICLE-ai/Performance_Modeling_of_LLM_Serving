@@ -1,0 +1,38 @@
+# Serving config of the reference profile this resource folder simulates
+# (cardinal 1xH100 PowerMoE-3b, run 20260817_100109). Read by run.py.
+
+model: ibm-research/PowerMoE-3b
+tp: 1
+pp: 1
+dp: 1
+ep: false
+prefix_caching: false
+num_blocks: 78104                 # the real run's atten_total_kv_blocks
+max_model_len: 16384              # 4096 native x rope factor 4
+hf_overrides: '{"rope_scaling":{"rope_type":"dynamic","factor":4.0}}'
+max_num_seqs: 1024
+max_num_batched_tokens: 8192
+
+# HuggingFace cache bundled in this folder (PowerMoE-3b config + tokenizer,
+# no weights — the server loads weights as dummy). Path is relative to this
+# folder; an HF_HOME already set in the environment takes precedence.
+hf_home: hf_cache
+
+# Simulator switches (exported as environment variables for the server;
+# values already in the environment take precedence).
+env:
+  SIM_STEP_TIMING: "1"
+  SIM_ENGINE_MULTIPROC: "1"
+  SIM_PREDICT_SERIAL: "0"
+  SIM_PREDICT_DAEMON: "0"
+  SIM_SEED_GAP_POWER: "295"
+  SIM_STEP_ERROR_MODEL: step_errors_busy_energy_weighted
+  SIM_GAP_POWER_ONLY: "0"
+
+# AIPerf trace replay (trace path is relative to this folder).
+trace: p20s0_azure_code.jsonl
+aiperf:
+  endpoint_type: completions      # never chat
+  fixed_schedule: true            # honor recorded arrival times
+  ignore_eos: true                # decode exactly the recorded output_length
+  streaming: false
