@@ -114,7 +114,7 @@ docker run --rm -v /path/to/my_resources:/resources -v "$PWD/out":/out \
 
 To create a new resource folder, copy `simulator_v001/demos/cardinal_PowerMoE-3b_azure_code/` and replace its contents: the serving configuration (`run_config.yml`), the trained regressors, the trace, and the HF config/tokenizer cache for your model.
 
-## How to get a resource folder (pending)
+## How to get a resource folder (in progress)
 
 A resource folder is produced by a **sampling + regressor-build pipeline** that is not part of this release yet:
 
