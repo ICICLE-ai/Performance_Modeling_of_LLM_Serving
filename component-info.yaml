@@ -10,9 +10,8 @@
   targetIcicleRelease: "2026-12"
 
   licenseUrl: "https://github.com/ICICLE-ai/Performance_Modeling_of_LLM_Serving?tab=MIT-ov-file"
-  publicAccess: false
+  publicAccess: true
   sourceCodeUrl: "https://github.com/ICICLE-ai/Performance_Modeling_of_LLM_Serving"
   codeReviewConducted: true
-  testsWritten: true
   developerDocumentationAvailable: true
   trainingTutorialsAvailable: true
