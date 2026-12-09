@@ -1,0 +1,99 @@
+# Per-operator x/y column lists for operator_tunning. Covers every CSV
+# schema produced by sampling/data_preprocess/merge_sampled_data.py — the
+# same 18 operators that live under
+#
+# Two families:
+#
+#   runtime  (15 ops) — y_columns = span/acc × time/energy × mean/std (8 total)
+#     attention, embedding, k_norm, layer_norm, logitsProcessor, moe,
+#     moe_gate, prepare_inputs, QKVParallelLinear, q_norm, resnet_add,
+#     resnet_mul, rotaryEmbedding, rowParallelLinear, token_sampler
+#
+#   communication (5 ops) — y_columns = time_mean(us) / time_std /
+#                                       energy_mean(uj) / energy_std (4 total)
+#     all_gatherv_dispatch, dp_coordinate_batch, logits_all_gather,
+#     reduce_scatterv_combine, tp_all_reduce
+
+# ─── runtime operators ───────────────────────────────────────────────────
+
+attention:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, num_q_heads_per_tp, num_kv_heads_per_tp, head_dim, block_size]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+embedding:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim, vocab_per_tp]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+k_norm:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, kv_heads_per_tp, head_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+layer_norm:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+logitsProcessor:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim, vocab_per_tp]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+moe:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim, local_experts, inter_per_expert, top_k]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+moe_gate:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim, num_experts]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+prepare_inputs:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+QKVParallelLinear:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim, qkv_output_dim_per_tp]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+q_norm:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, q_heads_per_tp, head_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+resnet_add:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+resnet_mul:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, hidden_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+rotaryEmbedding:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, num_q_heads_per_tp, num_kv_heads_per_tp, head_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+  
+rowParallelLinear:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, input_dim_per_tp, hidden_dim]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+token_sampler:
+  x_columns: [num_tokens, num_reqs, total_kv_blocks, global_total_tokens, vocab_size]
+  y_columns: [span_time_mean, span_time_std, span_energy_mean, span_energy_std, acc_time_mean, acc_time_std, acc_energy_mean, acc_energy_std]
+
+# ─── communication operators ─────────────────────────────────────────────
+
+all_gatherv_dispatch:
+  x_columns: [total_tokens, hidden_dim, top_k, rank_tokens, processes]
+  y_columns: ["time_mean(us)", time_std]
+
+dp_coordinate_batch:
+  x_columns: [dp_size, num_tokens]
+  y_columns: ["time_mean(us)", time_std]
+
+logits_all_gather:
+  x_columns: [tp_size, local_dim, num_reqs]
+  y_columns: ["time_mean(us)", time_std]
+
+reduce_scatterv_combine:
+  x_columns: [total_tokens, hidden_dim, top_k, rank_tokens, processes]
+  y_columns: ["time_mean(us)", time_std]
+
+tp_all_reduce:
+  x_columns: [tp_size, hidden_dim, total_tokens]
+  y_columns: ["time_mean(us)", time_std]

@@ -1,0 +1,38 @@
+# Hard-coded costs for operators that have NO trained regressor — too few
+# samples were collected to fit a tree for them (e.g. dp_coordinate_batch).
+#
+# The simulator's per-step cost model uses these values IN PLACE OF a
+# prediction for such operators. Any operator NOT listed here falls back to
+# zero cost.
+#
+# ─── Structure ──────────────────────────────────────────────────────────────
+#   <full HF model id>:
+#     <operator>:
+#       <regressor target>: <value>
+#
+# Targets match operator_regressor_configs/infer_columns_config.yml:
+#   comm ops   → time_mean(us)          (µs; comm has no energy target)
+#   runtime op → span_time_mean (µs), span_energy_mean (µJ),
+#                acc_time_mean  (µs), acc_energy_mean  (µJ)
+#
+# ─── Per cluster ────────────────────────────────────────────────────────────
+# One file per cluster (values differ by hardware). Point server.py
+# --fixed-cost-config at the file for the cluster you are simulating. THIS
+# file is the Ascend set; copy it for cardinal and adjust the numbers.
+#
+# TODO: fill in the measured dp_coordinate_batch time for each model. The
+# placeholder 0.0 makes it a no-op until real values are entered.
+
+
+idle_power: 45   # for the power of dp_coordinate_batch
+
+mistralai/Mixtral-8x7B-Instruct-v0.1:
+  dp_coordinate_batch:
+    time_mean(us): 26.416666666666668        # TODO: measured value
+
+
+
+
+Qwen/Qwen3-235B-A22B:
+  dp_coordinate_batch:
+    time_mean(us): 29.63760964912281        # TODO: measured value

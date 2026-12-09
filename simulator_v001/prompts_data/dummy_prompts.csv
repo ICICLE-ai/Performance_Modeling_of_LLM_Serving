@@ -1,0 +1,4 @@
+prompt,prompt_length,max_tokens
+the quick brown fox jumps over the lazy dog and runs into the forest where the rabbit lives in a hole under the oak tree near the stream that flows down the hill,32,8
+once upon a time in a faraway land there lived a wise old wizard who knew many spells,20,16
+hello world this is a test prompt with some text to fill in,12,4

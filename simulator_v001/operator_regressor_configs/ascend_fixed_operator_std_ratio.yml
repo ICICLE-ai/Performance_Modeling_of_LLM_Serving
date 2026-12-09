@@ -1,0 +1,167 @@
+# Per-operator std/mean RATIO (std ÷ mean) for each regressor target, keyed
+# model → operator → target: ratio. Used to reconstruct a target's standard
+# deviation from its predicted mean (std = ratio × predicted_mean).
+#
+# Each value is the mean of the per-row <target>_std / <target>_mean over the
+# sampled rows in sampling_data/ascend/<model>/<operator>.csv. For operators
+# with < 2000 sampled rows, outlier per-row ratios (outside
+# Q1-1.5*IQR .. Q3+1.5*IQR) are dropped before averaging. Operators with no
+# sampled CSV on this cluster are left blank.
+#
+# Two families (same split as infer_columns_config.yml):
+#   computation ops → span_time_mean, span_energy_mean, acc_time_mean, acc_energy_mean
+#   communication ops → time_mean(us)      (comm has no energy target)
+#
+# One file per cluster — this is the Ascend set.
+
+mistralai/Mixtral-8x7B-Instruct-v0.1:
+
+  # ─── computation operators ───────────────────────────────
+  prepare_inputs:
+    span_time_mean: 0.059058
+    span_energy_mean: 0.096456
+    acc_time_mean: 0.045137
+    acc_energy_mean: 0.104834
+  embedding:
+    span_time_mean: 0.049077
+    span_energy_mean: 0.088264
+    acc_time_mean: 0.005988
+    acc_energy_mean: 0.057531
+  layer_norm:                  # input / post-attention RMSNorm
+    span_time_mean: 0.061702
+    span_energy_mean: 0.093832
+    acc_time_mean: 0.061702
+    acc_energy_mean: 0.093832
+  QKVParallelLinear:           # fused QKV projection (TP-sharded)
+    span_time_mean: 0.003706
+    span_energy_mean: 0.052166
+    acc_time_mean: 0.003663
+    acc_energy_mean: 0.052159
+  rotaryEmbedding:
+    span_time_mean: 0.011400
+    span_energy_mean: 0.054488
+    acc_time_mean: 0.011400
+    acc_energy_mean: 0.054488
+  attention:
+    span_time_mean: 0.091351
+    span_energy_mean: 0.101493
+    acc_time_mean: 0.089871
+    acc_energy_mean: 0.100397
+  rowParallelLinear:           # attention output projection (o_proj)
+    span_time_mean: 0.003986
+    span_energy_mean: 0.052092
+    acc_time_mean: 0.003986
+    acc_energy_mean: 0.052092
+  moe_gate:                    # router / gate
+    span_time_mean: 0.013617
+    span_energy_mean: 0.055644
+    acc_time_mean: 0.011109
+    acc_energy_mean: 0.054959
+  moe:                         # expert FFN
+    span_time_mean: 0.009393
+    span_energy_mean: 0.054571
+    acc_time_mean: 0.003697
+    acc_energy_mean: 0.051400
+  logitsProcessor:
+    span_time_mean: 0.001136
+    span_energy_mean: 0.158830
+    acc_time_mean: 0.001128
+    acc_energy_mean: 0.158958
+  token_sampler:
+    span_time_mean: 0.002471
+    span_energy_mean: 0.159720
+    acc_time_mean: 0.002457
+    acc_energy_mean: 0.158915
+
+  # ─── communication operators ────────────────────────────
+  dp_coordinate_batch:         # DP>1: agree on per-DP token counts
+    time_mean(us): 0.317799
+  tp_all_reduce:               # TP>1: reduce attn / MoE output across shards
+    time_mean(us): 0.032012
+  all_gatherv_dispatch:        # DP>1: dispatch tokens to experts
+    time_mean(us): 0.072013
+  reduce_scatterv_combine:     # DP>1: combine expert outputs back
+    time_mean(us): 0.074688
+  logits_all_gather:           # TP>1: gather logit shards
+    time_mean(us): 0.168496
+
+Qwen/Qwen3-30B-A3B:
+
+  # ─── computation operators ───────────────────────────────
+  prepare_inputs:
+    span_time_mean: 0.295944
+    span_energy_mean: 0.286120
+    acc_time_mean: 0.014436
+    acc_energy_mean: 0.122186
+  embedding:
+    span_time_mean: 0.129410
+    span_energy_mean: 0.202271
+    acc_time_mean: 0.009686
+    acc_energy_mean: 0.120709
+  layer_norm:                  # input / post-attention RMSNorm
+    span_time_mean: 0.075415
+    span_energy_mean: 0.138882
+    acc_time_mean: 0.075415
+    acc_energy_mean: 0.138882
+  QKVParallelLinear:           # fused QKV projection (TP-sharded)
+    span_time_mean: 0.005683
+    span_energy_mean: 0.103433
+    acc_time_mean: 0.005481
+    acc_energy_mean: 0.103278
+  q_norm:                      # Qwen3: per-head RMSNorm on Q
+    span_time_mean: 0.011112
+    span_energy_mean: 0.103926
+    acc_time_mean: 0.011112
+    acc_energy_mean: 0.103926
+  k_norm:                      # Qwen3: per-head RMSNorm on K
+    span_time_mean: 0.024258
+    span_energy_mean: 0.108975
+    acc_time_mean: 0.024258
+    acc_energy_mean: 0.108975
+  rotaryEmbedding:
+    span_time_mean: 0.010794
+    span_energy_mean: 0.103944
+    acc_time_mean: 0.010794
+    acc_energy_mean: 0.103944
+  attention:
+    span_time_mean: 0.164327
+    span_energy_mean: 0.178834
+    acc_time_mean: 0.163521
+    acc_energy_mean: 0.178322
+  rowParallelLinear:           # attention output projection (o_proj)
+    span_time_mean: 0.005714
+    span_energy_mean: 0.102759
+    acc_time_mean: 0.005714
+    acc_energy_mean: 0.102759
+  moe_gate:                    # router / gate
+    span_time_mean: 0.016355
+    span_energy_mean: 0.106060
+    acc_time_mean: 0.012207
+    acc_energy_mean: 0.104082
+  moe:                         # expert FFN
+    span_time_mean: 0.037064
+    span_energy_mean: 0.117820
+    acc_time_mean: 0.004820
+    acc_energy_mean: 0.102242
+  logitsProcessor:
+    span_time_mean: 0.001134
+    span_energy_mean: 0.088899
+    acc_time_mean: 0.001108
+    acc_energy_mean: 0.088928
+  token_sampler:
+    span_time_mean: 0.001228
+    span_energy_mean: 0.088872
+    acc_time_mean: 0.001211
+    acc_energy_mean: 0.088599
+
+  # ─── communication operators ────────────────────────────
+  dp_coordinate_batch:         # DP>1: agree on per-DP token counts — no sampled data on ascend
+    time_mean(us):
+  tp_all_reduce:               # TP>1: reduce attn / MoE output across shards
+    time_mean(us): 0.049092
+  all_gatherv_dispatch:        # DP>1: dispatch tokens to experts — no sampled data on ascend
+    time_mean(us):
+  reduce_scatterv_combine:     # DP>1: combine expert outputs back — no sampled data on ascend
+    time_mean(us):
+  logits_all_gather:           # TP>1: gather logit shards
+    time_mean(us): 0.053405

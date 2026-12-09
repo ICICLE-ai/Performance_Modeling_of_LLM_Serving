@@ -1,0 +1,9 @@
+# python
+__pycache__/
+*.pyc
+
+# run outputs
+sim_logs/
+simulator_output/
+out/
+sim-server.pid

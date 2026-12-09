@@ -1,0 +1,154 @@
+# Per-model operator EXECUTION ORDER for the simulator's per-step cost model.
+#
+# The simulator walks these operators IN ORDER for each forward pass and sums
+# per-operator costs (time / energy) looked up from the trained regressors.
+#
+# ─── Structure per model (5 nested blocks) ──────────────────────────────────
+#   num_layers    number of decoder layers the `per_layer` block repeats over
+#   pre_models    step-level ops BEFORE the model forward (DP coord, input prep)
+#   pre_layers    model-level ops before the decoder-layer loop (embedding)
+#   per_layer     ops that repeat for EACH decoder layer, in order
+#   post_layers   model-level ops after the decoder-layer loop (norm, logits)
+#   post_models   step-level ops AFTER the model forward (sampling)
+#
+# The "models" blocks bracket the whole model forward (step-level work); the
+# "layers" blocks bracket the decoder-layer loop (model-level work). One
+# forward pass expands to:
+#   pre_models + pre_layers + (per_layer × num_layers) + post_layers + post_models
+#
+# ─── Operator names ─────────────────────────────────────────────────────────
+# Must match the simulator operator config keys
+# (operator_regressor_configs/infer_columns_config.yml):
+#   runtime: attention, embedding, k_norm, layer_norm, logitsProcessor, moe,
+#            moe_gate, prepare_inputs, QKVParallelLinear, q_norm,
+#            rotaryEmbedding, rowParallelLinear, token_sampler
+#   comm:    all_gatherv_dispatch, dp_coordinate_batch, logits_all_gather,
+#            reduce_scatterv_combine, tp_all_reduce
+#
+# ─── Communication ops are parallelism-gated ────────────────────────────────
+# A comm op is only real under the matching parallelism degree; the simulator
+# should SKIP one whose degree is 1:
+#   tp_all_reduce, logits_all_gather              require TP > 1
+#   all_gatherv_dispatch, reduce_scatterv_combine require DP > 1 (EP dispatch)
+#   dp_coordinate_batch                           require DP > 1
+
+# ════════════════════════════════════════════════════════════════════════════
+mistralai/Mixtral-8x7B-Instruct-v0.1:
+  num_layers: 32                    # standard RMSNorm blocks, NO q/k norm
+  pre_models:
+    - dp_coordinate_batch           # DP>1: agree on per-DP token counts
+    - prepare_inputs
+  pre_layers:
+    - embedding
+  per_layer:
+    - layer_norm                    # input RMSNorm
+    - QKVParallelLinear             # fused QKV projection (TP-sharded)
+    - rotaryEmbedding
+    - attention
+    - rowParallelLinear             # attention output projection (o_proj)
+    - tp_all_reduce                 # TP>1: reduce attn output across shards
+    - layer_norm                    # post-attention RMSNorm
+    - moe_gate                      # router / gate
+    - all_gatherv_dispatch          # DP>1: dispatch tokens to experts
+    - moe                           # expert FFN
+    - reduce_scatterv_combine       # DP>1: combine expert outputs back
+    - tp_all_reduce                 # TP>1: reduce attn output across shards
+  post_layers:
+    - layer_norm                    # final norm
+    - logitsProcessor
+    - logits_all_gather             # TP>1: gather logit shards
+  post_models:
+    - token_sampler
+
+
+# ════════════════════════════════════════════════════════════════════════════
+ibm-research/PowerMoE-3b:
+  num_layers: 32                    # GraniteMoe: standard RMSNorm blocks, NO q/k norm
+                                    # (Granite's μP residual/logits multipliers are bare
+                                    # elementwise aten::mul/add — not modeled as separate
+                                    # operators here; no regressor key exists for them)
+  pre_models:
+    - prepare_inputs
+  pre_layers:
+    - embedding
+    - resnet_mul
+  per_layer:
+    - layer_norm                    # input RMSNorm
+    - QKVParallelLinear             # fused QKV projection (TP-sharded)
+    - rotaryEmbedding
+    - attention
+    - rowParallelLinear             # attention output projection (o_proj)
+    - resnet_mul
+    - resnet_add
+    - layer_norm                    # post-attention RMSNorm
+    - moe_gate                      # router / gate (40 experts, top-8)
+    - moe                           # expert FFN
+    - resnet_mul
+    - resnet_add
+  post_layers:
+    - layer_norm                    # final norm
+    - logitsProcessor
+  post_models:
+    - token_sampler
+
+
+# ════════════════════════════════════════════════════════════════════════════
+Qwen/Qwen3-30B-A3B:
+  num_layers: 48                    # Qwen3: adds per-head q_norm / k_norm
+  pre_models:
+    - dp_coordinate_batch           # DP>1: agree on per-DP token counts
+    - prepare_inputs
+  pre_layers:
+    - embedding
+  per_layer:
+    - layer_norm                    # input RMSNorm
+    - QKVParallelLinear             # fused QKV projection (TP-sharded)
+    - q_norm                        # Qwen3: per-head RMSNorm on Q (post-QKV)
+    - k_norm                        # Qwen3: per-head RMSNorm on K (post-QKV)
+    - rotaryEmbedding
+    - attention
+    - rowParallelLinear             # attention output projection (o_proj)
+    - tp_all_reduce                 # TP>1: reduce attn output across shards
+    - layer_norm                    # post-attention RMSNorm
+    - moe_gate                      # router / gate
+    - all_gatherv_dispatch          # DP>1: dispatch tokens to experts
+    - moe                           # expert FFN
+    - reduce_scatterv_combine       # DP>1: combine expert outputs back
+    - tp_all_reduce                 # TP>1: reduce MoE output across shards
+  post_layers:
+    - layer_norm                    # final norm
+    - logitsProcessor
+    - logits_all_gather             # TP>1: gather logit shards
+  post_models:
+    - token_sampler
+
+
+# ════════════════════════════════════════════════════════════════════════════
+Qwen/Qwen3-235B-A22B:
+  num_layers: 94                    # same op order as Qwen3-30B, more layers
+  pre_models:
+    - dp_coordinate_batch           # DP>1: agree on per-DP token counts
+    - prepare_inputs
+  pre_layers:
+    - embedding
+  per_layer:
+    - layer_norm                    # input RMSNorm
+    - QKVParallelLinear             # fused QKV projection (TP-sharded)
+    - q_norm                        # Qwen3: per-head RMSNorm on Q (post-QKV)
+    - k_norm                        # Qwen3: per-head RMSNorm on K (post-QKV)
+    - rotaryEmbedding
+    - attention
+    - rowParallelLinear             # attention output projection (o_proj)
+    - tp_all_reduce                 # TP>1: reduce attn output across shards
+    - layer_norm                    # post-attention RMSNorm
+    - moe_gate                      # router / gate
+    - all_gatherv_dispatch          # DP>1: dispatch tokens to experts
+    - moe                           # expert FFN
+    - reduce_scatterv_combine       # DP>1: combine expert outputs back
+    - tp_all_reduce                 # TP>1: reduce MoE output across shards
+  post_layers:
+    - layer_norm                    # final norm
+    - logitsProcessor
+    - logits_all_gather             # TP>1: gather logit shards
+  post_models:
+    - token_sampler
